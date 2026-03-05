@@ -1,0 +1,120 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import clsx from "clsx";
+
+const buttonStyles = cva(
+  "relative inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold tracking-wide rounded-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-cyan focus:ring-offset-2 focus:ring-offset-bg disabled:opacity-60 disabled:cursor-not-allowed",
+  {
+    variants: {
+      variant: {
+        primary:
+          "bg-gradient-to-r from-cyan to-pink text-black shadow-[0_0_18px_rgba(0,255,231,0.7)] hover:shadow-[0_0_26px_rgba(255,0,200,0.9)]",
+        secondary:
+          "bg-transparent border border-cyan text-cyan hover:border-pink hover:text-pink hover:shadow-[0_0_18px_rgba(0,255,231,0.5)]",
+        ghost:
+          "bg-transparent text-purple hover:text-cyan hover:bg-purple/10",
+      },
+      size: {
+        md: "text-sm",
+        lg: "text-base px-6 py-3",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+    },
+  }
+);
+
+export interface CyberButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonStyles> {
+  children: ReactNode;
+}
+
+export function CyberButton({
+  children,
+  variant,
+  size,
+  className,
+  ...props
+}: CyberButtonProps) {
+  return (
+    <button
+      className={clsx(buttonStyles({ variant, size }), className)}
+      {...props}
+    >
+      <span className="relative z-10">{children}</span>
+      <span className="absolute inset-[1px] rounded-md bg-black/40 -z-0" />
+    </button>
+  );
+}
+
+export function CyberPanel({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={clsx(
+        "panel border border-border/70 shadow-[0_0_22px_rgba(0,0,0,0.7)]",
+        className
+      )}
+    >
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
+
+export function Badge({
+  children,
+  color = "cyan",
+}: {
+  children: ReactNode;
+  color?: "cyan" | "pink" | "purple" | "green" | "red" | "orange";
+}) {
+  const colorClasses: Record<string, string> = {
+    cyan: "bg-cyan/10 text-cyan border-cyan/60",
+    pink: "bg-pink/10 text-pink border-pink/60",
+    purple: "bg-purple/10 text-purple border-purple/60",
+    green: "bg-green/10 text-green border-green/60",
+    red: "bg-red/10 text-red border-red/60",
+    orange: "bg-orange-500/10 text-orange-400 border-orange-400/60",
+  };
+
+  return (
+    <span
+      className={clsx(
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em]",
+        colorClasses[color]
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Toast({
+  message,
+  type = "error",
+}: {
+  message: string | null;
+  type?: "error" | "success";
+}) {
+  if (!message) return null;
+  const base =
+    "fixed top-4 left-1/2 z-[60] -translate-x-1/2 px-4 py-2 rounded-md text-sm font-medium panel animate-slideUp";
+  const color =
+    type === "error"
+      ? "border-red text-red"
+      : "border-green text-green";
+
+  return (
+    <div className={clsx(base, color)}>
+      <div className="flex items-center gap-2">
+        <span className="text-lg">{type === "error" ? "⛔" : "✅"}</span>
+        <span>{message}</span>
+      </div>
+    </div>
+  );
+}
+

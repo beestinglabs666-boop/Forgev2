@@ -1,0 +1,137 @@
+"use client";
+
+import { CyberButton, CyberPanel, Badge } from "./CyberUI";
+import { useState } from "react";
+
+type PlanKey = "starter" | "creator" | "agency";
+
+const PLANS: Record<
+  PlanKey,
+  { name: string; price: string; tagline: string; features: string[] }
+> = {
+  starter: {
+    name: "Starter",
+    price: "$19/mo",
+    tagline: "Creators shipping weekly.",
+    features: ["15 syntheses / month", "3 images per persona", "Export tools"],
+  },
+  creator: {
+    name: "Creator",
+    price: "$49/mo",
+    tagline: "Operators scaling income.",
+    features: [
+      "50 syntheses / month",
+      "6 images per persona",
+      "Priority generation",
+    ],
+  },
+  agency: {
+    name: "Agency",
+    price: "$149/mo",
+    tagline: "Multi-client labs & studios.",
+    features: [
+      "Unlimited syntheses",
+      "12 images per persona",
+      "White-label exports",
+    ],
+  },
+};
+
+interface PricingModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export default function PricingModal({ open, onClose }: PricingModalProps) {
+  const [loadingPlan, setLoadingPlan] = useState<PlanKey | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  async function handleUpgrade(plan: PlanKey) {
+    setError(null);
+    setLoadingPlan(plan);
+    try {
+      const res = await fetch("/api/create-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Unable to start checkout.");
+      }
+      const data = (await res.json()) as { url?: string };
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("Missing checkout URL.");
+      }
+    } catch (e: any) {
+      setError(e.message ?? "Unable to start checkout.");
+      setLoadingPlan(null);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70">
+      <div className="absolute inset-0 scanlines pointer-events-none" />
+      <CyberPanel className="relative z-10 max-w-4xl w-full mx-4 p-6 md:p-8">
+        <div className="flex items-start justify-between gap-4 mb-6">
+          <div>
+            <Badge color="green">UPGRADE REQUIRED</Badge>
+            <h2 className="mt-2 font-heading text-xl tracking-[0.2em] uppercase">
+              EXPAND YOUR LAB ACCESS
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              You&apos;ve maxed out your free tier. Upgrade now to unlock more
+              syntheses, robust image quotas, and white-label exports.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="text-slate-400 hover:text-cyan text-sm"
+            onClick={onClose}
+          >
+            ✕
+          </button>
+        </div>
+
+        {error && (
+          <p className="mb-4 text-xs text-red border border-red/60 rounded-md px-3 py-2 bg-red/5">
+            {error}
+          </p>
+        )}
+
+        <div className="grid md:grid-cols-3 gap-4 text-xs">
+          {(Object.entries(PLANS) as [PlanKey, (typeof PLANS)[PlanKey]][]).map(
+            ([key, plan]) => (
+              <CyberPanel key={key} className="p-4 space-y-3">
+                <div className="space-y-1">
+                  <p className="font-heading text-[10px] tracking-[0.18em] uppercase text-cyan">
+                    {plan.name}
+                  </p>
+                  <p className="text-lg font-semibold">{plan.price}</p>
+                  <p className="text-[11px] text-slate-400">{plan.tagline}</p>
+                </div>
+                <ul className="space-y-1 text-slate-200">
+                  {plan.features.map((f) => (
+                    <li key={f}>• {f}</li>
+                  ))}
+                </ul>
+                <CyberButton
+                  className="w-full mt-2"
+                  onClick={() => handleUpgrade(key)}
+                  disabled={!!loadingPlan}
+                >
+                  {loadingPlan === key ? "Opening checkout..." : "Upgrade"}
+                </CyberButton>
+              </CyberPanel>
+            )
+          )}
+        </div>
+      </CyberPanel>
+    </div>
+  );
+}
+
